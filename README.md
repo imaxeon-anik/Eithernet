@@ -39,9 +39,18 @@ brew install --cask eithernet
 
 Tap: [imaxeon-anik/homebrew-eithernet](https://github.com/imaxeon-anik/homebrew-eithernet). Gatekeeper steps above still apply — Homebrew does not notarize the app.
 
+Eithernet updates itself (see [Updates](#updates)), so `brew upgrade` skips it by default. Use `brew upgrade --greedy` if you'd rather Homebrew handle upgrades.
+
+### Updates
+
+Eithernet uses [Sparkle](https://sparkle-project.org) to update itself. On the second launch it asks whether to check for updates automatically. When a new version is found in the background, the menu bar panel shows **Eithernet x.y is available** — click it to see what's new and install. You can also use **Eithernet Settings… → Check for Updates…**, and turn automatic checks or automatic installs on or off there.
+
+Every update is signed, and the app refuses any download whose signature doesn't match. Versions before Sparkle support (1.3.0 and earlier) need one manual download to get it.
+
 ### Privacy
 
 - No telemetry or analytics.
+- Update checks download a small file (`appcast.xml`) from GitHub Releases; no information about your Mac is sent. Turn them off in **Eithernet Settings…**.
 - Runs entirely on your Mac.
 - **Location** is requested only so macOS allows nearby Wi‑Fi scans (Apple’s privacy rule) — the app does not track you.
 
@@ -101,6 +110,29 @@ git push origin v1.0.0
 
 The workflow lives at `.github/workflows/release.yml`. Builds are unsigned; see [Install](#install) for Gatekeeper steps.
 
+The workflow also signs the DMG for Sparkle and uploads `appcast.xml` next to it. Installed apps read the feed from `https://github.com/imaxeon-anik/Eithernet/releases/latest/download/appcast.xml`, so publish releases as normal (not draft or pre-release) releases.
+
+### Sparkle signing key (one-time setup)
+
+Updates are signed with an EdDSA key pair. The public key is built into the app; the private key signs each release.
+
+1. Build once (`swift build`) so Sparkle's tools are downloaded, then generate a key. The private key is saved in your login Keychain and the public key is printed:
+
+   ```bash
+   "$(find .build/artifacts -type f -path '*/bin/generate_keys' | head -n 1)"
+   ```
+
+2. Save the printed public key to `Resources/sparkle-public-ed-key.txt` and commit it.
+3. Export the private key and add the file's contents as the repository secret `SPARKLE_PRIVATE_KEY` (Settings → Secrets and variables → Actions), then delete the exported file:
+
+   ```bash
+   "$(find .build/artifacts -type f -path '*/bin/generate_keys' | head -n 1)" -x sparkle-private-key.txt
+   ```
+
+Back up the private key somewhere safe. If it's lost, installed copies can't receive updates. The release workflow fails if the secret or public key file is missing.
+
+`CFBundleVersion` is the workflow run number. Sparkle compares it to decide what's newer, so always release from this workflow.
+
 ## Usage
 
 1. Click the Eithernet icon in the menu bar (tray icon: wired, wireless, both, or off).
@@ -110,6 +142,7 @@ The workflow lives at `.github/workflows/release.yml`. Builds are unsigned; see 
 5. Check the header for connected SSID and IPv4.
 6. Use **Wi‑Fi Settings…** or **Eithernet Settings…** for system Wi‑Fi prefs and app options (including Launch at Login).
 7. Use **Refresh** (↻) to rescan interfaces and nearby SSIDs.
+8. When an update is available, click **Eithernet x.y is available** in the panel to install it.
 
 ## Launch at Login
 

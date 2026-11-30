@@ -15,9 +15,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     func show(
         networkManager: NetworkInterfaceManager,
-        launchState: SettingsLaunchState
+        launchState: SettingsLaunchState,
+        updater: AppUpdater
     ) {
-        NSApp.setActivationPolicy(.regular)
+        DockPresence.acquire(.settingsWindow)
         NSApp.activate(ignoringOtherApps: true)
 
         if let window {
@@ -26,10 +27,14 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         }
 
         let hosting = NSHostingController(
-            rootView: SettingsView(networkManager: networkManager, launchState: launchState)
+            rootView: SettingsView(
+                networkManager: networkManager,
+                launchState: launchState,
+                updater: updater
+            )
         )
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 400, height: 340),
+            contentRect: NSRect(x: 0, y: 0, width: SettingsView.size.width, height: SettingsView.size.height),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
@@ -46,6 +51,6 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         window = nil
-        NSApp.setActivationPolicy(.accessory)
+        DockPresence.release(.settingsWindow)
     }
 }

@@ -6,6 +6,7 @@ struct EithernetApp: App {
     @StateObject private var wifiManager = WiFiManager()
     @StateObject private var panelState = MenuBarPanelState()
     @StateObject private var settingsLaunchState = SettingsLaunchState()
+    @StateObject private var updater = AppUpdater()
 
     var body: some Scene {
         MenuBarExtra {
@@ -13,7 +14,8 @@ struct EithernetApp: App {
                 networkManager: networkManager,
                 wifiManager: wifiManager,
                 panelState: panelState,
-                launchState: settingsLaunchState
+                launchState: settingsLaunchState,
+                updater: updater
             )
         } label: {
             MenuBarLabelView(networkManager: networkManager)

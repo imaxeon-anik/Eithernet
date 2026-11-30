@@ -6,6 +6,7 @@ struct MenuBarView: View {
     @ObservedObject var wifiManager: WiFiManager
     @ObservedObject var panelState: MenuBarPanelState
     @ObservedObject var launchState: SettingsLaunchState
+    @ObservedObject var updater: AppUpdater
 
     private let panelWidth: CGFloat = 320
     private let networkListHeight: CGFloat = 200
@@ -84,6 +85,16 @@ struct MenuBarView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(4)
                     .textSelection(.enabled)
+            }
+
+            if let version = updater.pendingUpdateVersion {
+                Button {
+                    updater.checkForUpdates()
+                } label: {
+                    updateAvailableCell(version: version)
+                }
+                .buttonStyle(.plain)
+                .help("Show what’s new in Eithernet \(version) and install it")
             }
 
             HStack(spacing: 8) {
@@ -227,6 +238,7 @@ struct MenuBarView: View {
         hasher.combine(wifiManager.isScanning)
         hasher.combine(networkManager.statusMessage)
         hasher.combine(wifiManager.statusMessage)
+        hasher.combine(updater.pendingUpdateVersion)
         return hasher.finalize()
     }
 
@@ -573,7 +585,8 @@ struct MenuBarView: View {
     private func openEithernetSettings() {
         SettingsWindowController.shared.show(
             networkManager: networkManager,
-            launchState: launchState
+            launchState: launchState,
+            updater: updater
         )
     }
 
@@ -606,6 +619,32 @@ struct MenuBarView: View {
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
+    }
+
+    /// Shown when a background check found an update; tinted like the connected-network row.
+    private func updateAvailableCell(version: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "arrow.down.circle.fill")
+                .font(.caption)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 14)
+            Text("Eithernet \(version) is available")
+                .font(.caption)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            Text("Install…")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.accentColor.opacity(0.14))
+        )
     }
 
     private func settingsCell(title: String, systemImage: String) -> some View {

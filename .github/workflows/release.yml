@@ -23,15 +23,39 @@ jobs:
           swift --version
           xcodebuild -version
 
+      # Releases must be signed for Sparkle, or installed copies would reject (or never see) updates.
+      - name: Check Sparkle signing key
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          if [[ -z "$SPARKLE_PRIVATE_KEY" ]]; then
+            echo "::error::Add the SPARKLE_PRIVATE_KEY repository secret (see README → Updates)."
+            exit 1
+          fi
+          if [[ ! -s Resources/sparkle-public-ed-key.txt ]]; then
+            echo "::error::Commit Resources/sparkle-public-ed-key.txt (see README → Updates)."
+            exit 1
+          fi
+
       - name: Package DMG
         env:
           VERSION: ${{ github.ref_name }}
           BUILD: ${{ github.run_number }}
+          REQUIRE_SPARKLE_KEY: "1"
         run: ./scripts/package-dmg.sh
+
+      - name: Sign update and write appcast
+        env:
+          VERSION: ${{ github.ref_name }}
+          BUILD: ${{ github.run_number }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: ./scripts/make-appcast.sh
 
       - name: Upload release assets
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/Eithernet-*.dmg
+          files: |
+            dist/Eithernet-*.dmg
+            dist/appcast.xml
           generate_release_notes: true
           fail_on_unmatched_files: true
